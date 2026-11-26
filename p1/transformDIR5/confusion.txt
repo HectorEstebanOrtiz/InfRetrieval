@@ -1,0 +1,34 @@
+Matriz de confusión (filas = categoría real, columnas = categoría predicha)
+
+Categorías:
+  0: agroalimentaria_veterinaria
+  1: arquitectura_civil
+  2: ciencias_experimentales
+  3: ciencias_salud
+  4: economia_derecho_empresa
+  5: educacion_sociales
+  6: humanidades_artes
+  7: informatica_telecomunicaciones
+  8: ingenieria_industrial
+
+                                     0      1      2      3      4      5      6      7      8
+agroalimentaria_veterinaria        107      0      4      8      6      0      3      2      1
+arquitectura_civil                   0     36      0      3      8      9      4      1      6
+ciencias_experimentales             13      2    138     11      5      3      1      6     14
+ciencias_salud                       4     10      3    601      3     13      3      4      1
+economia_derecho_empresa             2      8      1      3    615      8     10      1      4
+educacion_sociales                   0     15      3     12     27    450     23      1      2
+humanidades_artes                    2      2      0      4     19     12    225      1      0
+informatica_telecomunicaciones       0      1      3      2      8      1      1     51     15
+ingenieria_industrial                0      8      8      4     25      3      0     17    146
+
+Por categoría:
+  agroalimentaria_veterinaria     precision=0.836  recall=0.817  documentos=131
+  arquitectura_civil              precision=0.439  recall=0.537  documentos=67
+  ciencias_experimentales         precision=0.863  recall=0.715  documentos=193
+  ciencias_salud                  precision=0.927  recall=0.936  documentos=642
+  economia_derecho_empresa        precision=0.859  recall=0.943  documentos=652
+  educacion_sociales              precision=0.902  recall=0.844  documentos=533
+  humanidades_artes               precision=0.833  recall=0.849  documentos=265
+  informatica_telecomunicaciones  precision=0.607  recall=0.622  documentos=82
+  ingenieria_industrial           precision=0.772  recall=0.692  documentos=211

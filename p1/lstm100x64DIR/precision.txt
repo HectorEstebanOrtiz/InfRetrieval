@@ -1,0 +1,1 @@
+Precision del modelo: 70.34%
