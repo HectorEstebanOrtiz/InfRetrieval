@@ -1,33 +1,33 @@
-"""
-SemanticGenerator.py
-Convierte la colección de registros Dublin Core de Zaguán (XML) en un grafo
-RDF-Turtle conforme al esquema definido en esquema.ttl.
+#Autores: Ciro Fustero Zumeta (NIP: 900506) y Héctor Esteban Ortiz (NIP: 898030)
+# SemanticGenerator.py
+# Convierte la colección de registros Dublin Core de Zaguán (XML) en un grafo
+# RDF-Turtle conforme al esquema definido en esquema.ttl.
 
-Uso:
-    python SemanticGenerator.py -rdf <rdfPath> -docs <docsPath>
+# Uso:
+#    python SemanticGenerator.py -rdf <rdfPath> -docs <docsPath>
 
-    -rdf  <rdfPath>   fichero RDF-Turtle donde se escribe la colección
-    -docs <docsPath>  directorio con los documentos XML a transformar
+#    -rdf  <rdfPath>   fichero RDF-Turtle donde se escribe la colección
+#    -docs <docsPath>  directorio con los documentos XML a transformar
 
-Correspondencia XML -> RDF (ver esquema.ttl):
-    dc:identifier  -> URI del documento y zaguan:identificador
-    dc:type        -> rdf:type (zaguan:TFG / TFM / PFC / Tesis)
-    dc:title       -> zaguan:titulo
-    dc:description -> zaguan:descripcion
-    dc:date        -> zaguan:fecha (xsd:gYear)
-    dc:creator     -> zaguan:tieneAutor   (zaguan:Persona)
-    dc:contributor -> zaguan:tieneDirector (zaguan:Persona)
-    dc:subject     -> zaguan:trataSobre   (zaguan:Tema)
-    dc:language    -> zaguan:idioma       (xsd:language, p. ej. "es")
-    dc:publisher   -> zaguan:publicadoPor (zaguan:Organizacion, con jerarquía
-                      Área -> Departamento -> Universidad vía zaguan:esParteDe)
-    dc:relation    -> zaguan:tieneFichero (zaguan:Fichero)
-    dc:rights      -> zaguan:licencia     (zaguan:Licencia)
+# Correspondencia XML -> RDF (ver esquema.ttl):
+#    dc:identifier  -> URI del documento y zaguan:identificador
+#    dc:type        -> rdf:type (zaguan:TFG / TFM / PFC / Tesis)
+#    dc:title       -> zaguan:titulo
+#    dc:description -> zaguan:descripcion
+#    dc:date        -> zaguan:fecha (xsd:gYear)
+#    dc:creator     -> zaguan:tieneAutor   (zaguan:Persona)
+#    dc:contributor -> zaguan:tieneDirector (zaguan:Persona)
+#    dc:subject     -> zaguan:trataSobre   (zaguan:Tema)
+#    dc:language    -> zaguan:idioma       (xsd:language, p. ej. "es")
+#    dc:publisher   -> zaguan:publicadoPor (zaguan:Organizacion, con jerarquía
+#                      Área -> Departamento -> Universidad vía zaguan:esParteDe,
+#                      todas de la clase zaguan:Organizacion)
+#    dc:relation    -> zaguan:tieneFichero (zaguan:Fichero)
+#    dc:rights      -> zaguan:licencia     (zaguan:Licencia)
 
-Conceptos generados a partir de texto (personas, temas, organizaciones):
-si dos cadenas son exactamente iguales (tras quitar espacios sobrantes)
-se consideran el mismo concepto y comparten URI.
-"""
+# Conceptos generados a partir de texto (personas, temas, organizaciones):
+# si dos cadenas son exactamente iguales (tras quitar espacios sobrantes)
+# se consideran el mismo concepto y comparten URI.
 
 import os
 import re
@@ -69,13 +69,13 @@ IDIOMAS = {
 }
 
 
+#Quita espacios al principio/final y colapsa espacios internos.
 def normalizar(texto):
-    """Quita espacios al principio/final y colapsa espacios internos."""
     return re.sub(r"\s+", " ", texto or "").strip()
 
 
+#URI de un concepto creado a partir de un texto (mismo texto -> misma URI).
 def uri_concepto(tipo, texto):
-    """URI de un concepto creado a partir de un texto (mismo texto -> misma URI)."""
     return URIRef(RECURSO + tipo + "/" + quote(texto, safe=""))
 
 
@@ -92,8 +92,8 @@ class SemanticGenerator:
     # Creación de conceptos compartidos
     # ------------------------------------------------------------------
 
+    #Devuelve la URI del concepto y lo declara la primera vez.
     def _concepto(self, tipo, clase, prop_nombre, texto):
-        """Devuelve la URI del concepto y lo declara la primera vez."""
         uri = uri_concepto(tipo, texto)
         if uri not in self.vistos:
             self.vistos.add(uri)
@@ -107,26 +107,17 @@ class SemanticGenerator:
     def tema(self, nombre):
         return self._concepto("tema", ZAGUAN.Tema, ZAGUAN.nombreTema, nombre)
 
+    #Procesa un dc:publisher del tipo
+    #    "Universidad de Zaragoza; Departamento de X; Área de Y"
+    #Crea cada organización (todas de la clase zaguan:Organizacion, sin
+    #distinguir universidad, departamento o área), enlaza cada parte con
+    #la anterior mediante zaguan:esParteDe y devuelve la más específica.
     def organizacion(self, publisher):
-        """
-        Procesa un dc:publisher del tipo
-            "Universidad de Zaragoza; Departamento de X; Área de Y"
-        Crea cada organización, enlaza cada parte con la anterior mediante
-        zaguan:esParteDe y devuelve la más específica (la última).
-        """
         partes = [normalizar(p) for p in publisher.split(";") if normalizar(p)]
         anterior = None
         for parte in partes:
-            minus = parte.lower()
-            if minus.startswith("universidad"):
-                clase, tipo = ZAGUAN.Universidad, "universidad"
-            elif minus.startswith("departamento"):
-                clase, tipo = ZAGUAN.Departamento, "departamento"
-            elif minus.startswith("área") or minus.startswith("area"):
-                clase, tipo = ZAGUAN.Area, "area"
-            else:
-                clase, tipo = ZAGUAN.Organizacion, "organizacion"
-            actual = self._concepto(tipo, clase, ZAGUAN.nombreOrganizacion, parte)
+            actual = self._concepto("organizacion", ZAGUAN.Organizacion,
+                                    ZAGUAN.nombreOrganizacion, parte)
             if anterior is not None:
                 self.g.add((actual, ZAGUAN.esParteDe, anterior))
             anterior = actual

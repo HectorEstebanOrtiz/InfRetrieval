@@ -1,30 +1,29 @@
-"""
-SemanticSearcher.py
-Ejecuta las consultas SPARQL de un fichero de necesidades de información
-sobre el almacén "zaguan" de Fuseki y guarda los documentos recuperados.
+#Autores: Ciro Fustero Zumeta (NIP: 900506) y Héctor Esteban Ortiz (NIP: 898030)
+# SemanticSearcher.py
+# Ejecuta las consultas SPARQL de un fichero de necesidades de información
+# sobre el almacén "zaguan" de Fuseki y guarda los documentos recuperados.
 
-Uso:
-    python SemanticSearcher.py -infoNeeds <infoNeedsFile> -output <resultsFile>
+# Uso:
+#    python SemanticSearcher.py -infoNeeds <infoNeedsFile> -output <resultsFile>
 
-    -infoNeeds <infoNeedsFile>  XML con las necesidades de información; el
-                                elemento <text> de cada una contiene una
-                                consulta SPARQL SELECT
-    -output    <resultsFile>    fichero de resultados: una línea por
-                                documento con "idNecesidad<TAB>dc:identifier"
+#    -infoNeeds <infoNeedsFile>  XML con las necesidades de información; el
+#                                elemento <text> de cada una contiene una
+#                                consulta SPARQL SELECT
+#    -output    <resultsFile>    fichero de resultados: una línea por
+#                                documento con "idNecesidad<TAB>dc:identifier"
 
-Convenio de las consultas:
-    - Deben devolver el identificador del documento en la variable ?id
-      (zaguan:identificador). Si no existe ?id se usa la primera variable.
-    - El orden de los resultados es el de la consulta: para ordenar por
-      relevancia, usar text:query y ORDER BY DESC(?score).
-    - Si un documento aparece varias veces (p. ej. porque coincide con varios
-      temas), solo se escribe la primera, que es la de mayor relevancia.
-    - Igual que en el sistema tradicional, se guardan como mucho
-      MAX_RESULTADOS documentos por necesidad.
+# Convenio de las consultas:
+#    - Deben devolver el identificador del documento en la variable ?id
+#      (zaguan:identificador). Si no existe ?id se usa la primera variable.
+#    - El orden de los resultados es el de la consulta: para ordenar por
+#      relevancia, usar text:query y ORDER BY DESC(?score).
+#    - Si un documento aparece varias veces (p. ej. porque coincide con varios
+#      temas), solo se escribe la primera, que es la de mayor relevancia.
+#    - Igual que en el sistema tradicional, se guardan como mucho
+#      MAX_RESULTADOS documentos por necesidad.
 
-Las consultas se lanzan con SPARQLWrapper, igual que en los ejemplos
-D_FusekiStorageQuery.py y F_FusekiStorageTextQuery.py.
-"""
+# Las consultas se lanzan con SPARQLWrapper, igual que en los ejemplos
+# D_FusekiStorageQuery.py y F_FusekiStorageTextQuery.py.
 
 import os
 import sys
@@ -42,8 +41,8 @@ ENDPOINT = f"{FUSEKI_HOST}/{DATASET_NAME}/sparql"
 MAX_RESULTADOS = 100
 
 
+#Devuelve una lista (identificador, consulta SPARQL) del fichero XML.
 def leer_necesidades(info_needs_file):
-    """Devuelve una lista (identificador, consulta SPARQL) del fichero XML."""
     raiz = ET.parse(info_needs_file).getroot()
     necesidades = []
     for need in raiz.iter("informationNeed"):
@@ -54,12 +53,10 @@ def leer_necesidades(info_needs_file):
     return necesidades
 
 
+#Lanza una consulta SELECT en Fuseki y devuelve (variables, filas):
+#  - variables: nombres de las variables del SELECT (p. ej. ["id", "score"])
+#  - filas: lista de resultados; cada fila asocia variable -> {"value": ...}
 def ejecutar_consulta(consulta):
-    """
-    Lanza una consulta SELECT en Fuseki y devuelve (variables, filas):
-      - variables: nombres de las variables del SELECT (p. ej. ["id", "score"])
-      - filas: lista de resultados; cada fila asocia variable -> {"value": ...}
-    """
     sparql = SPARQLWrapper(ENDPOINT)
     sparql.setMethod(POST)  # Las consultas son largas: mejor en el cuerpo que en la URL
     sparql.setQuery(consulta)
@@ -68,8 +65,8 @@ def ejecutar_consulta(consulta):
     return datos["head"]["vars"], datos["results"]["bindings"]
 
 
+#Extrae los identificadores de documento, sin repetidos y en orden.
 def documentos_recuperados(variables, filas):
-    """Extrae los identificadores de documento, sin repetidos y en orden."""
     var = "id" if "id" in variables else variables[0]
     vistos = set()
     docs = []

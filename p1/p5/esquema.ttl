@@ -62,20 +62,7 @@ zaguan:Tema a owl:Class ;
 
 zaguan:Organizacion a owl:Class ;
     rdfs:label "Organización" ;
-    rdfs:comment "Entidad que publica el documento (dc:publisher)." .
-
-# Puede ser que sobre todas las subclases de Organizacion
-zaguan:Universidad a owl:Class ;
-    rdfs:subClassOf zaguan:Organizacion ;
-    rdfs:label "Universidad" .
-
-zaguan:Departamento a owl:Class ;
-    rdfs:subClassOf zaguan:Organizacion ;
-    rdfs:label "Departamento" .
-
-zaguan:Area a owl:Class ;
-    rdfs:subClassOf zaguan:Organizacion ;
-    rdfs:label "Área de conocimiento" .
+    rdfs:comment "Entidad que publica el documento (dc:publisher): universidad, departamento o área." .
 
 zaguan:Fichero a owl:Class ;
     rdfs:label "Fichero" ;

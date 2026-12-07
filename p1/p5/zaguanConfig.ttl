@@ -19,7 +19,7 @@ PREFIX zaguan:  <http://zaguan.unizar.es/esquema#>
      :service
    ) .
 
-## Servicio: nombre del almacén y operaciones que admite
+## Servicio: nombre del almacén y operaciones que admite (copiado de datasetExample.ttl)
 :service rdf:type fuseki:Service ;
     fuseki:name "zaguan" ;
     fuseki:endpoint [ fuseki:operation fuseki:query  ; fuseki:name "sparql" ] ;
@@ -31,18 +31,18 @@ PREFIX zaguan:  <http://zaguan.unizar.es/esquema#>
     fuseki:dataset :text_dataset ;
     .
 
-## Dataset con índice textual: une el almacén de tripletas y el índice
+## Dataset con índice textual: une el almacén de tripletas y el índice (copiado de datasetExample.ttl)
 :text_dataset rdf:type text:TextDataset ;
     text:dataset :base_dataset ;
     text:index   :indexLucene ;
     .
 
-## Almacén de tripletas (TDB2)
+## Almacén de tripletas (TDB2) (copiado de datasetExample.ttl)
 :base_dataset rdf:type tdb2:DatasetTDB ;
     tdb2:location "/fuseki/databases/zaguan/TDB2" ;
     .
 
-## Índice Lucene
+## Índice Lucene (copiado de datasetExample.ttl)
 :indexLucene a text:TextIndexLucene ;
     text:directory "/fuseki/databases/zaguan/Lucene" ;
     text:entityMap :entMap ;
@@ -50,13 +50,17 @@ PREFIX zaguan:  <http://zaguan.unizar.es/esquema#>
     text:storeValues true ;
     .
 
+
+
+
 ## Campos indexados.
 ##  - Texto en lenguaje natural (título, descripción, temas, organizaciones):
-##    analizador para español (minúsculas, palabras vacías y stemming), ya que
-##    la mayoría de los documentos de la colección están en español.
+##    analizador estandar de Lucene para español (minúsculas, palabras vacías y stemming), 
+##    ya que la mayoría de los documentos de la colección están en español y las consultas
+##    también lo estarán el 99% del tiempo.
 ##  - Nombres de personas: tokenizador estándar + minúsculas + eliminación
 ##    de acentos (sin stemming), para que "Jose" encuentre "José".
-:entMap a text:EntityMap ;  
+:entMap a text:EntityMap ;
     text:entityField  "uri" ;
     text:defaultField "titulo" ;
     text:uidField     "uid" ;

@@ -1,21 +1,20 @@
-"""
-StorageCreator.py
-Crea un almacén RDF en Fuseki a partir de un fichero de configuración y
-carga en él la colección RDF-Turtle generada por SemanticGenerator.
+#Autores: Ciro Fustero Zumeta (NIP: 900506) y Héctor Esteban Ortiz (NIP: 898030)
+# StorageCreator.py
+# Crea un almacén RDF en Fuseki a partir de un fichero de configuración y
+# carga en él la colección RDF-Turtle generada por SemanticGenerator.
 
-Uso:
-    python StorageCreator.py -conf <confPath> -rdf <rdfPath>
+# Uso:
+#    python StorageCreator.py -conf <confPath> -rdf <rdfPath>
 
-    -conf <confPath>  fichero RDF-Turtle con la definición del almacén
-                      (servicio, dataset TDB2 e índices textuales)
-    -rdf  <rdfPath>   fichero RDF-Turtle con la colección de recursos
+#    -conf <confPath>  fichero RDF-Turtle con la definición del almacén
+#                      (servicio, dataset TDB2 e índices textuales)
+#    -rdf  <rdfPath>   fichero RDF-Turtle con la colección de recursos
 
-El nombre del almacén se obtiene del propio fichero de configuración
-(propiedad fuseki:name del fuseki:Service).
+# El nombre del almacén se obtiene del propio fichero de configuración
+# (propiedad fuseki:name del fuseki:Service).
 
-Requiere Fuseki en marcha (docker compose up -d) en http://localhost:3030
-con usuario/contraseña admin/admin.
-"""
+# Requiere Fuseki en marcha (docker compose up -d) en http://localhost:3030
+# con usuario/contraseña admin/admin.
 
 import os
 import sys
@@ -33,9 +32,8 @@ AUTH = (ADMIN_USER, ADMIN_PASS)
 
 FUSEKI = Namespace("http://jena.apache.org/fuseki#")
 
-
+#Lee el nombre del almacén (fuseki:name del fuseki:Service) de la configuración.
 def nombre_almacen(config_file):
-    """Lee el nombre del almacén (fuseki:name del fuseki:Service) de la configuración."""
     g = Graph().parse(config_file, format="turtle")
     for servicio in g.subjects(RDF.type, FUSEKI.Service):
         nombre = g.value(servicio, FUSEKI.name)
@@ -43,15 +41,15 @@ def nombre_almacen(config_file):
             return str(nombre)
     return None
 
-
+#Indica si ya hay un almacén con ese nombre en Fuseki.
 def existe_almacen(dataset_name):
-    """Indica si ya hay un almacén con ese nombre en Fuseki."""
+    
     r = requests.get(f"{FUSEKI_HOST}/$/datasets/{dataset_name}", auth=AUTH)
     return r.status_code == 200
 
-
+#Crea el almacén en Fuseki con la configuración indicada.
 def crear_almacen(config_file):
-    """Crea el almacén en Fuseki con la configuración indicada."""
+    
     with open(config_file, "rb") as f:
         return requests.post(
             f"{FUSEKI_HOST}/$/datasets",
@@ -59,9 +57,9 @@ def crear_almacen(config_file):
             auth=AUTH,
         )
 
-
+#Carga el fichero Turtle en el grafo por defecto del almacén.
 def cargar_rdf(dataset_name, rdf_file):
-    """Carga el fichero Turtle en el grafo por defecto del almacén."""
+    
     with open(rdf_file, "rb") as f:
         return requests.post(
             f"{FUSEKI_HOST}/{dataset_name}/data",
@@ -70,11 +68,11 @@ def cargar_rdf(dataset_name, rdf_file):
             auth=AUTH,
         )
 
-
+#Función que hace uso de las funciones anteriores para crear el almacén si no existe ya.
+#Recibe como parámetros 2 ficheros, uno de ellos (config_file) será el .ttl en el que tengamos
+#la configuración del almacén y el otro será el ttl donde se tenga la colección
 def storage_creator(config_file, rdf_file): 
-    """Función que hace uso de las funciones anteriores para crear el almacén si no existe ya.
-    Recibe como parámetros 2 ficheros, uno de ellos (config_file) será el .ttl en el que tengamos
-    la configuración del almacén y el otro será el ttl donde se tenga la colección"""
+
     dataset_name = nombre_almacen(config_file)
     if dataset_name is None:
         print("Error: no se encuentra fuseki:name en", config_file)
@@ -90,7 +88,7 @@ def storage_creator(config_file, rdf_file):
               "¿Está el contenedor en marcha (docker compose up -d)?")
         sys.exit(1)
 
-    # 1) Creación del almacén
+    # Creamos el almacén
     r = crear_almacen(config_file)
     if r.status_code != 200:
         print(f"Error creando el almacén: {r.status_code} - {r.text}")
@@ -98,7 +96,7 @@ def storage_creator(config_file, rdf_file):
     print(f"Almacén '{dataset_name}' creado.")
     time.sleep(2)  # Esperamos a que Fuseki termine de registrar el almacén
 
-    # 2) Carga de la colección (puede tardar varios minutos)
+    # Cargamos la colección (tarda varios minutos)
     tam = os.path.getsize(rdf_file) / (1024 * 1024)
     print(f"Cargando '{rdf_file}' ({tam:.1f} MB)...", flush=True)
     inicio = time.time()
@@ -118,6 +116,7 @@ def uso():
 if __name__ == "__main__":
     config_path = None
     rdf_path = None
+    #Tanto el fichero de configuración como el de la colección son parámetros obligatorios
     i = 1
     while i < len(sys.argv):
         if sys.argv[i] == "-conf" and i + 1 < len(sys.argv):
