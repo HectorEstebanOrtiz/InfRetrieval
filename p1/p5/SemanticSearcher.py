@@ -17,22 +17,27 @@ Convenio de las consultas:
       (zaguan:identificador). Si no existe ?id se usa la primera variable.
     - El orden de los resultados es el de la consulta: para ordenar por
       relevancia, usar text:query y ORDER BY DESC(?score).
-    - Si un documento aparece varias veces (p. ej. porque coincide en varios
-      campos), solo se escribe la primera, que es la de mayor relevancia.
+    - Si un documento aparece varias veces (p. ej. porque coincide con varios
+      temas), solo se escribe la primera, que es la de mayor relevancia.
     - Igual que en el sistema tradicional, se guardan como mucho
       MAX_RESULTADOS documentos por necesidad.
+
+Las consultas se lanzan con SPARQLWrapper, igual que en los ejemplos
+D_FusekiStorageQuery.py y F_FusekiStorageTextQuery.py.
 """
 
 import os
 import sys
 import xml.etree.ElementTree as ET
+from urllib.error import HTTPError, URLError
 
-import requests
+from SPARQLWrapper import JSON, POST, SPARQLWrapper
+from SPARQLWrapper.SPARQLExceptions import SPARQLWrapperException
 
 # Configuración del servicio Fuseki
 FUSEKI_HOST = "http://localhost:3030"
 DATASET_NAME = "zaguan"
-QUERY_URL = f"{FUSEKI_HOST}/{DATASET_NAME}/query"
+ENDPOINT = f"{FUSEKI_HOST}/{DATASET_NAME}/sparql"
 
 MAX_RESULTADOS = 100
 
@@ -50,14 +55,16 @@ def leer_necesidades(info_needs_file):
 
 
 def ejecutar_consulta(consulta):
-    """Lanza una consulta SELECT en Fuseki y devuelve (variables, filas)."""
-    r = requests.post(
-        QUERY_URL,
-        data={"query": consulta},
-        headers={"Accept": "application/sparql-results+json"},
-    )
-    r.raise_for_status()
-    datos = r.json()
+    """
+    Lanza una consulta SELECT en Fuseki y devuelve (variables, filas):
+      - variables: nombres de las variables del SELECT (p. ej. ["id", "score"])
+      - filas: lista de resultados; cada fila asocia variable -> {"value": ...}
+    """
+    sparql = SPARQLWrapper(ENDPOINT)
+    sparql.setMethod(POST)  # Las consultas son largas: mejor en el cuerpo que en la URL
+    sparql.setQuery(consulta)
+    sparql.setReturnFormat(JSON)
+    datos = sparql.query().convert()
     return datos["head"]["vars"], datos["results"]["bindings"]
 
 
@@ -88,12 +95,23 @@ def semantic_searcher(info_needs_file, output_file):
         for ident, consulta in necesidades:
             try:
                 variables, filas = ejecutar_consulta(consulta)
-            except requests.ConnectionError:
-                print(f"Error: no se puede conectar con Fuseki en {FUSEKI_HOST}.")
+            except HTTPError as e:
+                # Fuseki responde, pero con error (con POST, SPARQLWrapper
+                # devuelve los errores HTTP sin traducir). Si el almacén no
+                # existe, Fuseki contesta 404 o 405.
+                if e.code in (404, 405):
+                    print(f"Error: no existe el almacén '{DATASET_NAME}' en Fuseki "
+                          f"({ENDPOINT}). Créalo con StorageCreator.py.")
+                    sys.exit(1)
+                print(f"Error en la consulta de {ident}: HTTP {e.code}")
+                print(e.read().decode("utf-8", "replace")[:500])
+                continue
+            except URLError:
+                print(f"Error: no se puede conectar con Fuseki en {FUSEKI_HOST}. "
+                      "¿Está el contenedor en marcha (docker start fuseki)?")
                 sys.exit(1)
-            except requests.HTTPError as e:
-                print(f"Error en la consulta de {ident}: {e.response.status_code}")
-                print(e.response.text[:500])
+            except SPARQLWrapperException as e:
+                print(f"Error en la consulta de {ident}: {e}"[:600])
                 continue
             docs = documentos_recuperados(variables, filas)
             for doc in docs:

@@ -56,7 +56,7 @@ PREFIX zaguan:  <http://zaguan.unizar.es/esquema#>
 ##    la mayoría de los documentos de la colección están en español.
 ##  - Nombres de personas: tokenizador estándar + minúsculas + eliminación
 ##    de acentos (sin stemming), para que "Jose" encuentre "José".
-:entMap a text:EntityMap ;
+:entMap a text:EntityMap ;  
     text:entityField  "uri" ;
     text:defaultField "titulo" ;
     text:uidField     "uid" ;
