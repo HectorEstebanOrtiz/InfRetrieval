@@ -1,0 +1,15 @@
+@prefix ex: <http://example.org/people/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+
+ex:LouiseDoe a foaf:Person ;
+    foaf:familyName "Doe" ;
+    foaf:givenName "Louise" ;
+    foaf:knows ex:MarcSmith ;
+    foaf:name "Louise Doe" .
+
+ex:MarcSmith a foaf:Person ;
+    foaf:familyName "Smith" ;
+    foaf:givenName "Marc" ;
+    foaf:knows ex:LouiseDoe ;
+    foaf:name "Marc Smith" .
+

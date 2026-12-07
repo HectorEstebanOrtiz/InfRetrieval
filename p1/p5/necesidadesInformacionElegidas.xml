@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8"?><informationNeeds>
+    <!--
+        Estructura común de las consultas:
+          1) Subconsulta "texto": recupera candidatos con los índices textuales
+             de Fuseki (text:query) sobre título, descripción y temas, y suma
+             las puntuaciones de relevancia de cada campo (con pesos).
+          2) Consulta externa: añade bonificaciones por las restricciones
+             estructuradas de la necesidad (tipo de trabajo, fecha, idioma,
+             departamento...) y ordena por la puntuación final.
+        Las restricciones se usan como bonificación y no como filtro para no
+        perder documentos relevantes que no las cumplen exactamente.
+        El identificador del documento se devuelve en ?id.
+    -->
+    <informationNeed>
+        <identifier>105-5</identifier>
+        <!-- Trabajos o tesis sobre caciquismo, dictadura o represión política,
+             relacionados con Huesca (o España) y centrados en el siglo XX. -->
+        <text><![CDATA[
+PREFIX zaguan: <http://zaguan.unizar.es/esquema#>
+PREFIX text:   <http://jena.apache.org/text#>
+
+SELECT ?id ?score
+WHERE {
+    {
+        SELECT ?doc (SUM(?s) AS ?texto)
+        WHERE {
+            {
+                (?doc ?st) text:query (zaguan:titulo 'caciquismo cacique dictadura franquismo franquista antifranquista represión "guerra civil" república exilio exiliados golpe restauración Huesca "siglo XX" "lucha política" nacionalismo') .
+                BIND(2 * ?st AS ?s)
+            }
+            UNION
+            {
+                (?doc ?s) text:query (zaguan:descripcion 'caciquismo cacique dictadura franquismo franquista represión "represión política" "guerra civil" "siglo XX" Huesca') .
+            }
+            UNION
+            {
+                (?tema ?st) text:query (zaguan:nombreTema 'caciquismo dictadura franquismo represión "guerra civil" "historia contemporánea"') .
+                ?doc zaguan:trataSobre ?tema .
+                BIND(1.5 * ?st AS ?s)
+            }
+        }
+        GROUP BY ?doc
+    }
+    ?doc zaguan:identificador ?id .
+
+    # Bonificación: relacionado con Huesca (o, en su defecto, Aragón/España)
+    BIND(IF(EXISTS {
+            { ?doc zaguan:titulo ?l } UNION { ?doc zaguan:descripcion ?l }
+            UNION { ?doc zaguan:trataSobre/zaguan:nombreTema ?l }
+            FILTER(REGEX(?l, "huesca|altoaragón|alto aragón", "i"))
+         }, 3,
+         IF(EXISTS {
+            { ?doc zaguan:titulo ?l } UNION { ?doc zaguan:trataSobre/zaguan:nombreTema ?l }
+            FILTER(REGEX(?l, "españa|aragón|español", "i"))
+         }, 1, 0)) AS ?bLugar)
+
+    # Bonificación: trabajos de historia
+    BIND(IF(EXISTS {
+            ?doc zaguan:trataSobre/zaguan:nombreTema ?t .
+            FILTER(REGEX(?t, "historia", "i"))
+         }, 1, 0) AS ?bHistoria)
+
+    BIND(?texto + ?bLugar + ?bHistoria AS ?score)
+}
+ORDER BY DESC(?score)
+]]></text>
+    </informationNeed>
+    <informationNeed>
+        <identifier>106-4</identifier>
+        <!-- Trabajos de Ingeniería Biomédica, preferentemente de un departamento
+             de Ingeniería, sobre el diagnóstico de enfermedades
+             neurodegenerativas (Alzheimer, Parkinson...). -->
+        <text><![CDATA[
+PREFIX zaguan: <http://zaguan.unizar.es/esquema#>
+PREFIX text:   <http://jena.apache.org/text#>
+
+SELECT ?id ?score
+WHERE {
+    {
+        SELECT ?doc (SUM(?s) AS ?texto)
+        WHERE {
+            {
+                (?doc ?st) text:query (zaguan:titulo 'alzheimer parkinson neurodegenerativa neurodegenerativas demencia esclerosis huntington priónicas mitocondriales "sistema nervioso" neurodegenerative dementia prion') .
+                BIND(2 * ?st AS ?s)
+            }
+            UNION
+            {
+                (?doc ?s) text:query (zaguan:descripcion 'alzheimer parkinson neurodegenerativas demencia esclerosis diagnóstico "ingeniería biomédica" neurodegenerative diagnosis') .
+            }
+            UNION
+            {
+                (?tema ?st) text:query (zaguan:nombreTema 'alzheimer parkinson neurodegenerativas demencia esclerosis "ingeniería biomédica"') .
+                ?doc zaguan:trataSobre ?tema .
+                BIND(1.5 * ?st AS ?s)
+            }
+        }
+        GROUP BY ?doc
+    }
+    ?doc zaguan:identificador ?id .
+
+    # Bonificación: trata sobre el diagnóstico
+    BIND(IF(EXISTS {
+            { ?doc zaguan:titulo ?l } UNION { ?doc zaguan:descripcion ?l }
+            FILTER(REGEX(?l, "diagn|detecci|biomarcador|diagnos", "i"))
+         }, 2, 0) AS ?bDiagnostico)
+
+    # Bonificación: ingeniería biomédica o publicado en un departamento de Ingeniería
+    BIND(IF(EXISTS {
+            { ?doc zaguan:trataSobre/zaguan:nombreTema ?o }
+            UNION { ?doc zaguan:publicadoPor/zaguan:esParteDe* ?org . ?org zaguan:nombreOrganizacion ?o }
+            FILTER(REGEX(?o, "ingenier", "i"))
+         }, 2, 0) AS ?bIngenieria)
+
+    BIND(?texto + ?bDiagnostico + ?bIngenieria AS ?score)
+}
+ORDER BY DESC(?score)
+]]></text>
+    </informationNeed>
+    <informationNeed>
+        <identifier>107-2</identifier>
+        <!-- Evolución económica de España desde la crisis de 2008 hasta 2019,
+             en relación con los partidos políticos que han gobernado o con
+             cualquier otro aspecto de relevancia social. -->
+        <text><![CDATA[
+PREFIX zaguan: <http://zaguan.unizar.es/esquema#>
+PREFIX text:   <http://jena.apache.org/text#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?id ?score
+WHERE {
+    {
+        SELECT ?doc (SUM(?s) AS ?texto)
+        WHERE {
+            {
+                (?doc ?st) text:query (zaguan:titulo 'crisis "crisis económica" "crisis financiera" recesión "economía española" austeridad "deuda soberana" desempleo paro "mercado laboral" desigualdad pobreza "política monetaria" "política fiscal" BCE rescate bancario "partidos políticos" España') .
+                BIND(2 * ?st AS ?s)
+            }
+            UNION
+            {
+                (?doc ?s) text:query (zaguan:descripcion '"crisis económica" "crisis financiera" 2008 recesión "economía española" España austeridad "partidos políticos" gobierno PP PSOE desempleo "política económica"') .
+            }
+            UNION
+            {
+                (?tema ?st) text:query (zaguan:nombreTema '"crisis económica" "crisis financiera" crisis recesión "economía española" desempleo austeridad "política fiscal"') .
+                ?doc zaguan:trataSobre ?tema .
+                BIND(1.5 * ?st AS ?s)
+            }
+        }
+        GROUP BY ?doc
+    }
+    ?doc zaguan:identificador ?id .
+
+    # Bonificación: centrado en España
+    BIND(IF(EXISTS {
+            { ?doc zaguan:titulo ?l } UNION { ?doc zaguan:trataSobre/zaguan:nombreTema ?l }
+            FILTER(REGEX(?l, "españa|español|española", "i"))
+         }, 2, 0) AS ?bEspana)
+
+    # Bonificación: trabajos de economía o empresa
+    BIND(IF(EXISTS {
+            ?doc zaguan:trataSobre/zaguan:nombreTema ?t .
+            FILTER(REGEX(?t, "econom|empresa|finanzas", "i"))
+         }, 1, 0) AS ?bEconomia)
+
+    # Bonificación: publicado en el periodo 2008-2019
+    BIND(IF(EXISTS {
+            ?doc zaguan:fecha ?f .
+            FILTER(xsd:integer(STR(?f)) >= 2008 && xsd:integer(STR(?f)) <= 2019)
+         }, 1, 0) AS ?bPeriodo)
+
+    BIND(?texto + ?bEspana + ?bEconomia + ?bPeriodo AS ?score)
+}
+ORDER BY DESC(?score)
+]]></text>
+    </informationNeed>
+    <informationNeed>
+        <identifier>109-2</identifier>
+        <!-- Trabajos sobre Bioinformática (Biología Computacional) o
+             Filogenética, publicados entre 2010 y 2018. -->
+        <text><![CDATA[
+PREFIX zaguan: <http://zaguan.unizar.es/esquema#>
+PREFIX text:   <http://jena.apache.org/text#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?id ?score
+WHERE {
+    {
+        SELECT ?doc (SUM(?s) AS ?texto)
+        WHERE {
+            {
+                (?doc ?st) text:query (zaguan:titulo 'bioinformática "biología computacional" bioinformatics "computational biology" filogenética filogenia phylogenetics phylogenetic genómica secuencias proteínas') .
+                BIND(2 * ?st AS ?s)
+            }
+            UNION
+            {
+                (?doc ?s) text:query (zaguan:descripcion 'bioinformática "biología computacional" bioinformatics "computational biology" filogenética filogenético phylogenetics phylogenetic "árbol filogenético" genómica "secuencias de ADN" "simulación computacional"') .
+            }
+            UNION
+            {
+                (?tema ?st) text:query (zaguan:nombreTema 'bioinformática "biología computacional" bioinformatics filogenética filogenético phylogenetics genómica "simulación computacional" proteínas') .
+                ?doc zaguan:trataSobre ?tema .
+                BIND(1.5 * ?st AS ?s)
+            }
+        }
+        GROUP BY ?doc
+    }
+    ?doc zaguan:identificador ?id .
+
+    # Bonificación: publicado entre 2010 y 2018
+    BIND(IF(EXISTS {
+            ?doc zaguan:fecha ?f .
+            FILTER(xsd:integer(STR(?f)) >= 2010 && xsd:integer(STR(?f)) <= 2018)
+         }, 2, 0) AS ?bPeriodo)
+
+    BIND(?texto + ?bPeriodo AS ?score)
+}
+ORDER BY DESC(?score)
+]]></text>
+    </informationNeed>
+    <informationNeed>
+        <identifier>208-1</identifier>
+        <!-- Trabajos Fin de Grado de los últimos 10 años, en español, del campo
+             de la informática, realizados o dirigidos por alguien llamado Javier. -->
+        <text><![CDATA[
+PREFIX zaguan: <http://zaguan.unizar.es/esquema#>
+PREFIX text:   <http://jena.apache.org/text#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?id ?score
+WHERE {
+    {
+        # Restricción obligatoria: autor o director llamado Javier
+        SELECT DISTINCT ?doc
+        WHERE {
+            ?persona text:query (zaguan:nombrePersona 'javier') .
+            { ?doc zaguan:tieneAutor ?persona } UNION { ?doc zaguan:tieneDirector ?persona }
+        }
+    }
+    ?doc zaguan:identificador ?id .
+
+    # Relevancia textual respecto al campo de la informática
+    OPTIONAL {
+        SELECT ?doc (SUM(?s) AS ?texto)
+        WHERE {
+            {
+                (?tema ?st) text:query (zaguan:nombreTema 'informática "ingeniería informática" "computer science" software computación') .
+                ?doc zaguan:trataSobre ?tema .
+                BIND(2 * ?st AS ?s)
+            }
+            UNION
+            {
+                (?org ?s) text:query (zaguan:nombreOrganizacion 'informática "lenguajes y sistemas informáticos" "ingeniería de sistemas" "arquitectura y tecnología de computadores" "ciencia de la computación"') .
+                ?doc zaguan:publicadoPor ?org .
+            }
+            UNION
+            {
+                (?doc ?s) text:query (zaguan:titulo 'software aplicación web sistema algoritmo datos computador robot visión') .
+            }
+        }
+        GROUP BY ?doc
+    }
+
+    # Bonificación: Trabajo Fin de Grado
+    BIND(IF(EXISTS { ?doc a zaguan:TFG }, 2, 0) AS ?bTipo)
+
+    # Bonificación: en español
+    BIND(IF(EXISTS { ?doc zaguan:idioma "es"^^xsd:language }, 1, 0) AS ?bIdioma)
+
+    # Bonificación: de los últimos 10 años
+    BIND(IF(EXISTS {
+            ?doc zaguan:fecha ?f .
+            FILTER(xsd:integer(STR(?f)) >= YEAR(NOW()) - 10)
+         }, 1, 0) AS ?bFecha)
+
+    BIND(COALESCE(?texto, 0) + ?bTipo + ?bIdioma + ?bFecha AS ?score)
+}
+ORDER BY DESC(?score)
+]]></text>
+    </informationNeed>
+</informationNeeds>

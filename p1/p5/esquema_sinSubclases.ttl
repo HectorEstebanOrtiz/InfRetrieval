@@ -1,0 +1,170 @@
+@prefix zaguan: <http://zaguan.unizar.es/esquema#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+
+# ======================================================================
+# Esquema RDFS/OWL de la colección Zaguán (registros Dublin Core).
+# Cubre todos los elementos dc:* de los registros:
+#   dc:type        -> subclase de zaguan:Documento
+#   dc:identifier  -> zaguan:identificador
+#   dc:title       -> zaguan:titulo
+#   dc:description -> zaguan:descripcion
+#   dc:date        -> zaguan:fecha
+#   dc:creator     -> zaguan:tieneAutor    (zaguan:Persona)
+#   dc:contributor -> zaguan:tieneDirector (zaguan:Persona)
+#   dc:subject     -> zaguan:trataSobre    (zaguan:Tema)
+#   dc:language    -> zaguan:idioma        (xsd:language)
+#   dc:publisher   -> zaguan:publicadoPor  (zaguan:Organizacion)
+#   dc:relation    -> zaguan:tieneFichero  (zaguan:Fichero)
+#   dc:rights      -> zaguan:licencia      (zaguan:Licencia)
+# ======================================================================
+
+zaguan:Esquema a owl:Ontology ;
+    rdfs:label "Esquema de la colección Zaguán" .
+
+# ----------------------------------------------------------------------
+# CLASES
+# ----------------------------------------------------------------------
+
+zaguan:Documento a owl:Class ;
+    rdfs:label "Documento" ;
+    rdfs:comment "Registro de Zaguán. Su tipo concreto (dc:type) se indica con una subclase." .
+
+zaguan:TFG a owl:Class ;
+    rdfs:subClassOf zaguan:Documento ;
+    rdfs:label "Trabajo Fin de Grado" ;
+    rdfs:comment "dc:type = TAZ-TFG" .
+
+zaguan:TFM a owl:Class ;
+    rdfs:subClassOf zaguan:Documento ;
+    rdfs:label "Trabajo Fin de Máster" ;
+    rdfs:comment "dc:type = TAZ-TFM" .
+
+zaguan:PFC a owl:Class ;
+    rdfs:subClassOf zaguan:Documento ;
+    rdfs:label "Proyecto Fin de Carrera" ;
+    rdfs:comment "dc:type = TAZ-PFC (planes de estudio anteriores a Bolonia)" .
+
+zaguan:Tesis a owl:Class ;
+    rdfs:subClassOf zaguan:Documento ;
+    rdfs:label "Tesis Doctoral" ;
+    rdfs:comment "dc:type = TESIS" .
+
+zaguan:Persona a owl:Class ;
+    rdfs:label "Persona" ;
+    rdfs:comment "Autor (dc:creator) o director (dc:contributor) de un documento. Dos nombres idénticos son la misma persona." .
+
+zaguan:Tema a owl:Class ;
+    rdfs:label "Tema" ;
+    rdfs:comment "Materia o palabra clave (dc:subject). Dos cadenas idénticas son el mismo tema." .
+
+zaguan:Organizacion a owl:Class ;
+    rdfs:label "Organización" ;
+    rdfs:comment "Entidad que publica el documento (dc:publisher): universidad, departamento o área." .
+
+zaguan:Fichero a owl:Class ;
+    rdfs:label "Fichero" ;
+    rdfs:comment "Fichero asociado al documento, normalmente el PDF (dc:relation)." .
+
+zaguan:Licencia a owl:Class ;
+    rdfs:label "Licencia" ;
+    rdfs:comment "Licencia de uso del documento (dc:rights)." .
+
+# ----------------------------------------------------------------------
+# PROPIEDADES DE OBJETO (relaciones entre recursos)
+# ----------------------------------------------------------------------
+
+zaguan:tieneAutor a owl:ObjectProperty ;
+    rdfs:label "tiene autor" ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range zaguan:Persona .
+
+zaguan:tieneDirector a owl:ObjectProperty ;
+    rdfs:label "tiene director" ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range zaguan:Persona .
+
+zaguan:trataSobre a owl:ObjectProperty ;
+    rdfs:label "trata sobre" ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range zaguan:Tema .
+
+zaguan:publicadoPor a owl:ObjectProperty ;
+    rdfs:label "publicado por" ;
+    rdfs:comment "Organización más específica del dc:publisher (área o, si no hay, departamento)." ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range zaguan:Organizacion .
+
+zaguan:esParteDe a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "es parte de" ;
+    rdfs:comment "Jerarquía Área -> Departamento -> Universidad." ;
+    rdfs:domain zaguan:Organizacion ;
+    rdfs:range zaguan:Organizacion .
+
+zaguan:tieneFichero a owl:ObjectProperty ;
+    rdfs:label "tiene fichero" ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range zaguan:Fichero .
+
+zaguan:licencia a owl:ObjectProperty ;
+    rdfs:label "licencia" ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range zaguan:Licencia .
+
+# ----------------------------------------------------------------------
+# PROPIEDADES DE DATOS (literales; las de texto se indexan en Fuseki)
+# ----------------------------------------------------------------------
+
+zaguan:identificador a owl:DatatypeProperty ;
+    rdfs:label "identificador" ;
+    rdfs:comment "dc:identifier; es el valor que se escribe en el fichero de resultados." ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range xsd:anyURI .
+
+zaguan:titulo a owl:DatatypeProperty ;
+    rdfs:label "título" ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range xsd:string .
+
+zaguan:descripcion a owl:DatatypeProperty ;
+    rdfs:label "descripción" ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range xsd:string .
+
+zaguan:fecha a owl:DatatypeProperty ;
+    rdfs:label "año de publicación" ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range xsd:gYear .
+
+zaguan:nombrePersona a owl:DatatypeProperty ;
+    rdfs:label "nombre de la persona" ;
+    rdfs:comment "Formato 'Apellidos, Nombre' tal y como aparece en Zaguán." ;
+    rdfs:domain zaguan:Persona ;
+    rdfs:range xsd:string .
+
+zaguan:nombreTema a owl:DatatypeProperty ;
+    rdfs:label "nombre del tema" ;
+    rdfs:domain zaguan:Tema ;
+    rdfs:range xsd:string .
+
+zaguan:idioma a owl:DatatypeProperty ;
+    rdfs:label "idioma" ;
+    rdfs:domain zaguan:Documento ;
+    rdfs:range xsd:language .
+
+zaguan:nombreOrganizacion a owl:DatatypeProperty ;
+    rdfs:label "nombre de la organización" ;
+    rdfs:domain zaguan:Organizacion ;
+    rdfs:range xsd:string .
+
+zaguan:urlFichero a owl:DatatypeProperty ;
+    rdfs:label "URL del fichero" ;
+    rdfs:domain zaguan:Fichero ;
+    rdfs:range xsd:anyURI .
+
+zaguan:urlLicencia a owl:DatatypeProperty ;
+    rdfs:label "URL de la licencia" ;
+    rdfs:domain zaguan:Licencia ;
+    rdfs:range xsd:anyURI .

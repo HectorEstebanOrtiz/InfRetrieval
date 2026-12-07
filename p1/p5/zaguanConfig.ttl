@@ -1,0 +1,82 @@
+## ---------------------------------------------------------------
+## Configuración del almacén RDF "zaguan" en Fuseki.
+## Almacén TDB2 con un índice textual Lucene sobre los literales del
+## esquema zaguan que se usan en las búsquedas por relevancia.
+## Ver https://jena.apache.org/documentation/query/text-query.html
+## ---------------------------------------------------------------
+
+PREFIX :        <#>
+PREFIX fuseki:  <http://jena.apache.org/fuseki#>
+PREFIX rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:    <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX ja:      <http://jena.hpl.hp.com/2005/11/Assembler#>
+PREFIX tdb2:    <http://jena.apache.org/2016/tdb#>
+PREFIX text:    <http://jena.apache.org/text#>
+PREFIX zaguan:  <http://zaguan.unizar.es/esquema#>
+
+[] rdf:type fuseki:Server ;
+   fuseki:services (
+     :service
+   ) .
+
+## Servicio: nombre del almacén y operaciones que admite
+:service rdf:type fuseki:Service ;
+    fuseki:name "zaguan" ;
+    fuseki:endpoint [ fuseki:operation fuseki:query  ; fuseki:name "sparql" ] ;
+    fuseki:endpoint [ fuseki:operation fuseki:query  ; fuseki:name "query" ] ;
+    fuseki:endpoint [ fuseki:operation fuseki:update ; fuseki:name "update" ] ;
+    fuseki:endpoint [ fuseki:operation fuseki:gsp-r  ; fuseki:name "get" ] ;
+    fuseki:endpoint [ fuseki:operation fuseki:gsp-rw ; fuseki:name "data" ] ;
+    fuseki:endpoint [ fuseki:operation fuseki:patch  ; fuseki:name "patch" ] ;
+    fuseki:dataset :text_dataset ;
+    .
+
+## Dataset con índice textual: une el almacén de tripletas y el índice
+:text_dataset rdf:type text:TextDataset ;
+    text:dataset :base_dataset ;
+    text:index   :indexLucene ;
+    .
+
+## Almacén de tripletas (TDB2)
+:base_dataset rdf:type tdb2:DatasetTDB ;
+    tdb2:location "/fuseki/databases/zaguan/TDB2" ;
+    .
+
+## Índice Lucene
+:indexLucene a text:TextIndexLucene ;
+    text:directory "/fuseki/databases/zaguan/Lucene" ;
+    text:entityMap :entMap ;
+    ## Guarda el literal encontrado para poder devolverlo en las consultas
+    text:storeValues true ;
+    .
+
+## Campos indexados.
+##  - Texto en lenguaje natural (título, descripción, temas, organizaciones):
+##    analizador para español (minúsculas, palabras vacías y stemming), ya que
+##    la mayoría de los documentos de la colección están en español.
+##  - Nombres de personas: tokenizador estándar + minúsculas + eliminación
+##    de acentos (sin stemming), para que "Jose" encuentre "José".
+:entMap a text:EntityMap ;
+    text:entityField  "uri" ;
+    text:defaultField "titulo" ;
+    text:uidField     "uid" ;
+    text:map (
+        [ text:field "titulo" ;
+          text:predicate zaguan:titulo ;
+          text:analyzer [ a text:LocalizedAnalyzer ; text:language "es" ] ]
+        [ text:field "descripcion" ;
+          text:predicate zaguan:descripcion ;
+          text:analyzer [ a text:LocalizedAnalyzer ; text:language "es" ] ]
+        [ text:field "tema" ;
+          text:predicate zaguan:nombreTema ;
+          text:analyzer [ a text:LocalizedAnalyzer ; text:language "es" ] ]
+        [ text:field "organizacion" ;
+          text:predicate zaguan:nombreOrganizacion ;
+          text:analyzer [ a text:LocalizedAnalyzer ; text:language "es" ] ]
+        [ text:field "persona" ;
+          text:predicate zaguan:nombrePersona ;
+          text:analyzer [
+              a text:ConfigurableAnalyzer ;
+              text:tokenizer text:StandardTokenizer ;
+              text:filters ( text:LowerCaseFilter text:ASCIIFoldingFilter ) ] ]
+    ) .
